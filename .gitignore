@@ -1,9 +1,19 @@
 .env
 __pycache__/
 venv/
+.venv/
+.pytest_cache/
 *.pyc
 .idea/
 .vscode/
 
 /generated/prisma
 data/ai_conversations.json
+
+# Agent & tool directories
+.agents/
+.claude/
+.kilo/
+.windsurf/
+.playwright-mcp/
+skills-lock.json
