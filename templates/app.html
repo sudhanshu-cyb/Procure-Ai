@@ -3,15 +3,16 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>PROCUREAI | Procurement Intelligence</title>
+  <meta name="description" content="PROCUREAI — Compare vendor bids, evaluate commercial and delivery risk, and route purchase approvals into ERP purchase orders.">
+  <title>PROCUREAI — Procurement Intelligence</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23102A28'/%3E%3Cpath d='M9 22V10h7.5a4.5 4.5 0 0 1 0 9H12.5V22H9Zm3.5-6h3.8a1.5 1.5 0 0 0 0-3h-3.8v3Z' fill='%23FFFFFF'/%3E%3Ccircle cx='23' cy='21' r='2.5' fill='%230A6E65'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/landing.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/assistant.css') }}">
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/assistant-fix.css') }}">
 </head>
 <body>
   <div id="app" class="app-shell" data-page="{{ page|default('workspace') }}">
-    <div id="loading" class="loading-screen"><span class="pulse"></span><span>Loading workspace</span></div>
+    <div id="loading" class="loading-screen"><span class="pulse" aria-hidden="true"></span><span>Loading workspace...</span></div>
   </div>
   <script src="{{ url_for('static', filename='js/app.js') }}"></script>
 </body>

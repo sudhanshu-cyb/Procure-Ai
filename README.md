@@ -1,81 +1,114 @@
 # PROCUREAI
 
-PROCUREAI is an intelligent, automated procurement management system built for the modern enterprise. It connects a frontend portal with an underlying ERP system (Odoo) to evaluate vendors, calculate deterministic risk, request multi-tier approvals, and generate AI-driven natural language explanations for purchasing decisions.
+An intelligent procurement management and decision-support workspace built with Flask. PROCUREAI evaluates vendor quotations against budget and delivery targets, calculates deterministic commercial and operational risk, routes multi-tier spend approvals, and syncs approved requests to Odoo ERP purchase orders.
 
-## 🚀 Getting Started
+---
 
-### 1. Installation
-Ensure you have Python 3.8+ installed. 
-Clone the repository and install the required dependencies:
+## Core Capabilities
+
+- **Deterministic Vendor Scoring:** Ranks supplier bids using a weighted model across price (35%), delivery performance (25%), reliability (20%), order accuracy (10%), and rating (10%).
+- **Procurement Risk Engine:** Flags budget, delivery schedule, reliability, accuracy, and rating risks and classifies each bid into `LOW`, `MEDIUM`, `HIGH`, or `CRITICAL` risk bands.
+- **Role-Based Approval Routing:** Enforces spend thresholds on the server (`AUTO_APPROVED`, `MANAGER_APPROVAL`, `MANAGER_FINANCE_APPROVAL`) and restricts request visibility and approval/rejection actions by role.
+- **AI Decision Rationale & Assistant:** Generates natural-language vendor recommendation summaries and provides an interactive procurement assistant backed by OpenAI or Gemini when configured.
+- **Odoo ERP Integration & Demo Mode:** Connects to Odoo via XML-RPC for live vendor and purchase order operations, or runs self-contained with seeded mock data when `DEMO_MODE=true`.
+
+---
+
+## Quick Start
+
+### 1. Clone and Install Dependencies
+
 ```bash
 git clone https://github.com/sudhanshu-cyb/Prochure-Ai.git
 cd Prochure-Ai
+python3 -m venv .venv
+source .venv/bin/activate
 pip install -r requirements.txt
 ```
 
-### 2. Environment Configuration
-Create a `.env` file in the root folder based on the `.env.example` template:
-```ini
-# Copy the contents of .env.example into your new .env file
-AI_API_KEY=your_openai_or_groq_key
-AI_ENABLED=true
-DEMO_MODE=true # Keep true unless connecting to a live Odoo database
+### 2. Configure Environment
+
+Copy `.env.example` to `.env` and adjust values as needed:
+
+```bash
+cp .env.example .env
 ```
 
+Key environment variables:
+
+| Variable | Purpose | Default / Example |
+|---|---|---|
+| `BACKEND_HOST` / `BACKEND_PORT` | Server bind address and port | `127.0.0.1` / `8000` |
+| `DEMO_MODE` | Use built-in mock ERP data instead of live Odoo | `true` |
+| `DATABASE_BACKEND` | Storage backend (`json` or `postgres`) | `json` |
+| `DATABASE_URL` | PostgreSQL connection string (when `postgres` is enabled) | `postgresql://...` |
+| `AI_ENABLED` / `AI_PROVIDER` | Enable AI summaries (`openai` or `gemini`) | `true` / `gemini` |
+| `GEMINI_API_KEY` / `AI_API_KEY` | LLM API key | — |
+| `GOOGLE_MAPS_API_KEY` | Location-based vendor search (`Find vendors`) | — |
+
 ### 3. Run the Application
-Start the Flask development server:
+
 ```bash
 python app.py
 ```
-The server uses `BACKEND_HOST` and `BACKEND_PORT` from `.env`. With the example
-configuration, open `http://127.0.0.1:8000` in your browser. The public landing
-page is at `/`; the authenticated workspace is at `/dashboard`.
 
-The backend reads `DATABASE_URL` for Prisma configuration, `GEMINI_API_KEY` and
-`GEMINI_MODEL` when `AI_PROVIDER=gemini`, and `GOOGLE_MAPS_API_KEY` for future
-map-enabled vendor workflows. Check non-secret integration state at
-`GET /api/integrations/status` after signing in.
+Open `http://127.0.0.1:8000` in your browser:
+- `/` — Public product overview
+- `/login` — Workspace sign-in
+- `/dashboard` — Authenticated procurement workspace
 
 ---
 
-## 🔑 Demo Login Accounts
-The application is locked behind a session-based authentication system. Use the following mock credentials to log in (Password for all is **`password`**):
-* **Admin:** `admin@demo.com` (Full system access)
-* **Manager:** `manager@demo.com`
-* **Finance:** `finance@demo.com`
-* **Employee:** `employee@demo.com`
+## Demo Accounts
+
+All demo accounts use the password **`password`**:
+
+| Role | Email | Access Scope |
+|---|---|---|
+| **Admin** | `admin@demo.com` | Full system visibility, approvals, and purchase orders |
+| **Manager** | `manager@demo.com` | Request review, vendor comparison, and manager-tier approvals |
+| **Finance** | `finance@demo.com` | High-value spend approvals and purchase orders |
+| **Employee** | `employee@demo.com` | Create and track own purchase requests |
 
 ---
 
-## 📂 Project Structure & File Guide
+## Project Structure
 
-If you are a teammate looking to make changes to the codebase, here is a guide to what each file does:
-
-### Core Application
-* **`app.py`**: The central nervous system of the application. Contains all the Flask routing (`/dashboard`, `/approvals`, `/purchase-requests`, etc.) and the login session logic. 
-* **`config.py`**: Loads environment variables from `.env` and makes them available globally to the Flask app.
-
-### Intelligence Layer (`/services/`)
-This folder contains the brain of the application.
-* **`vendor_scoring.py`**: Contains the deterministic algorithm that calculates a vendor's score out of 100 based on price (35%), delivery (25%), reliability (20%), accuracy (10%), and rating (10%).
-* **`risk_engine.py`**: Evaluates the scored vendors to determine if they pose Budget, Delivery, Reliability, or Accuracy risks. It returns a risk level (`LOW`, `MEDIUM`, `HIGH`, `CRITICAL`).
-* **`ai_service.py`**: Takes the data from the scoring engine and risk engine and passes it to an LLM (via your API key) to generate a natural language explanation of *why* a vendor was recommended.
-* **`approval_engine.py`**: Determines what level of managerial or financial approval is required based on the total cost of the purchase.
-* **`odoo_client.py`**: The XML-RPC client that handles communication with the Odoo ERP. It automatically mocks data if `DEMO_MODE=true`.
-
-### Data Layer (`/data/`)
-* **`seed_data.py`**: Contains the mock lists of Vendors, Products, and Quotations. If you want to change the fake vendor names or their stats for the dashboard, **edit this file**.
-* **`db.py`**: A zero-installation JSON database wrapper. It ensures that any Purchase Requests created in the UI are saved to a local `.json` file so they don't disappear when the server restarts.
-
-### Frontend (`/templates/` & `/static/`)
-* **`templates/base.html`**: The master HTML layout. It contains the navigation bar, Bootstrap 5 imports, and global CSS styling. All other pages inherit from this.
-* **`templates/*.html`**: Individual views for the Dashboard, Approvals table, Vendor Comparisons, and PR Creation.
-* **`static/css/style.css`**: Additional custom styling overrides.
-
----
-
-## 🛠 Testing
-E2E testing scripts are provided in the root directory (e.g., `test_e2e.py`). You can run them to ensure the intelligence pipelines and approval mechanics are firing correctly without using the browser:
-```bash
-python test_e2e.py
+```text
+Prochure-Ai/
+├── app.py                     # Flask application, auth, SSR routes, and /api/* endpoints
+├── config.py                  # Environment configuration loader
+├── services/
+│   ├── vendor_scoring.py      # Weighted supplier scoring engine
+│   ├── risk_engine.py         # Deterministic commercial & delivery risk evaluator
+│   ├── approval_engine.py     # Spend threshold & role authorization rules
+│   ├── ai_service.py          # Recommendation explanation generator
+│   ├── ai_assistant.py        # Conversational procurement assistant
+│   ├── location.py            # Location-based vendor search provider
+│   ├── odoo_client.py         # Odoo XML-RPC client with DEMO_MODE fallback
+│   └── po_generator.py        # Purchase order formatting helpers
+├── data/
+│   ├── db.py                  # Persistence layer (JSON / PostgreSQL switch)
+│   ├── postgres_db.py         # PostgreSQL storage helpers
+│   ├── seed_data.py           # Seeded vendors, quotations, and purchase orders
+│   └── purchase_requests.json # Local JSON request store
+├── templates/                 # HTML shell (app.html) and legacy Jinja views
+├── static/
+│   ├── css/                   # Tokenized design system (app.css, landing.css, assistant.css)
+│   └── js/                    # SPA router, workspace views, and assistant client (app.js)
+├── prisma/                    # Prisma schema for PostgreSQL setups
+├── tests/                     # Unit, authorization, and E2E test suites
+└── design-notes.md            # UI audit, token plan, and quality sign-off
 ```
+
+---
+
+## Testing
+
+Run the full test suite with `pytest`:
+
+```bash
+pytest -v
+```
+
+Check non-secret integration status at `GET /api/integrations/status` after signing in.
