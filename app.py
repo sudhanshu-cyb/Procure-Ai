@@ -58,6 +58,14 @@ def visible_prs(user):
     email = user.get('email') if user else None
     return [pr for pr in MOCK_PURCHASE_REQUESTS if pr.get('created_by') == email]
 
+def _next_pr_id():
+    max_num = 1000
+    for pr in MOCK_PURCHASE_REQUESTS:
+        pr_id = str(pr.get('id', ''))
+        if pr_id.startswith('PR-') and pr_id[3:].isdigit():
+            max_num = max(max_num, int(pr_id[3:]))
+    return f"PR-{max_num + 1}"
+
 def build_comparison(pr):
     quotation = MOCK_QUOTATIONS[0]
     try:
@@ -194,7 +202,7 @@ def pr_create():
             return render_template('pr_create.html', form_data=request.form)
         
         # Add to mock data
-        new_id = f"PR-{1000 + len(MOCK_PURCHASE_REQUESTS) + 1}"
+        new_id = _next_pr_id()
         new_pr = {
             "id": new_id,
             "product": product,
@@ -217,16 +225,16 @@ def pr_create():
 
 @app.route('/purchase-requests/<pr_id>')
 def pr_detail(pr_id):
-    pr = next((p for p in MOCK_PURCHASE_REQUESTS if p['id'] == pr_id), None)
-    if not pr:
+    pr = find_pr(pr_id)
+    if not pr or pr not in visible_prs(get_current_user()):
         flash("Purchase Request not found.", "danger")
         return redirect(url_for('pr_list'))
     return render_template('pr_detail.html', pr=pr)
 
 @app.route('/vendors/compare/<pr_id>')
 def vendor_compare(pr_id):
-    pr = next((p for p in MOCK_PURCHASE_REQUESTS if p['id'] == pr_id), None)
-    if not pr:
+    pr = find_pr(pr_id)
+    if not pr or pr not in visible_prs(get_current_user()):
         flash("Purchase Request not found.", "danger")
         return redirect(url_for('pr_list'))
     
@@ -385,8 +393,10 @@ def approve_pr(pr_id):
 @app.route('/api/reject/<pr_id>', methods=['POST'])
 def reject_pr(pr_id):
     user = get_current_user()
-    data = request.json
-    reason = data.get('reason') if data else ""
+    if user.get('role') == 'EMPLOYEE':
+        return jsonify({"success": False, "error": "Unauthorized. Approver role is required."}), 403
+    data = request.get_json(silent=True) or {}
+    reason = str(data.get('reason') or '')
     
     if not reason.strip():
         return jsonify({"success": False, "error": "Rejection reason is mandatory."}), 400
@@ -474,14 +484,15 @@ def api_dashboard():
             'reliability', 'delivery_performance', 'accuracy', 'price_competitiveness', 'rating'
         )) / 5, 1)
     orders = odoo.get_purchase_orders(limit=50)
+    prs = visible_prs(get_current_user())
     return jsonify({
         'stats': {
-            'total_prs': len(MOCK_PURCHASE_REQUESTS),
-            'pending_approvals': sum(pr['status'] in ['PENDING_APPROVAL', 'ANALYZING', 'DRAFT'] for pr in MOCK_PURCHASE_REQUESTS),
-            'po_created': sum(pr['status'] == 'PO_CREATED' for pr in MOCK_PURCHASE_REQUESTS),
+            'total_prs': len(prs),
+            'pending_approvals': sum(pr['status'] in ['PENDING_APPROVAL', 'ANALYZING', 'DRAFT'] for pr in prs),
+            'po_created': sum(pr['status'] == 'PO_CREATED' for pr in prs),
             'total_spend': sum(order.get('amount_total', 0) for order in orders)
         },
-        'recent_requests': visible_prs(get_current_user())[:5],
+        'recent_requests': prs[:5],
         'recent_orders': orders[:5],
         'top_vendors': sorted(vendors, key=lambda item: item['overall_score'], reverse=True)[:5]
     })
@@ -502,7 +513,7 @@ def api_purchase_requests():
     except (TypeError, ValueError):
         return jsonify({'success': False, 'error': 'Quantity and budget must be positive numbers.'}), 400
     new_pr = {
-        'id': f"PR-{1000 + len(MOCK_PURCHASE_REQUESTS) + 1}",
+        'id': _next_pr_id(),
         'product': str(data['product']).strip(), 'category': data.get('category', 'Other'),
         'quantity': quantity, 'budget': budget, 'delivery_date': data['delivery_date'],
         'priority': data.get('priority', 'Medium'), 'description': data.get('description', '').strip(),
@@ -540,6 +551,8 @@ def api_comparison(pr_id):
 
 @app.route('/api/approvals')
 def api_approvals():
+    if get_current_user().get('role') == 'EMPLOYEE':
+        return jsonify([])
     return jsonify([serialize_comparison(pr) for pr in MOCK_PURCHASE_REQUESTS if pr['status'] == 'PENDING_APPROVAL'])
 
 @app.route('/api/purchase-requests/<pr_id>/approve', methods=['POST'])
