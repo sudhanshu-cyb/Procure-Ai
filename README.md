@@ -75,7 +75,7 @@ This folder contains the brain of the application.
 ---
 
 ## 🛠 Testing
-E2E testing scripts are provided in the root directory (e.g., `test_e2e.py`). You can run them to ensure the intelligence pipelines and approval mechanics are firing correctly without using the browser:
+E2E and unit testing scripts are provided in `tests/` (e.g., `tests/test_e2e.py`). You can run the full suite with pytest:
 ```bash
-python test_e2e.py
+pytest
 ```
